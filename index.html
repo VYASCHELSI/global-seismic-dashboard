@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Global Seismic Feed Dashboard</title>
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="preconnect" href="https://earthquake.usgs.gov" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <p class="eyebrow">Operational geohazard monitor</p>
+        <h1>Global Seismic Feed Dashboard</h1>
+        <p class="deck">Live USGS earthquakes, ArcGIS tectonic boundaries, active volcano references, and selected high-impact tectonic disasters since 1900.</p>
+      </div>
+
+      <div class="status-strip" aria-label="Current earthquake summary">
+        <div class="metric"><span>Live quakes</span><strong id="header-count">--</strong></div>
+        <div class="metric"><span>Strongest</span><strong id="header-strongest">--</strong></div>
+        <div class="metric"><span>Updated</span><strong id="header-updated">--</strong></div>
+        <button id="refresh" class="icon-button" title="Refresh live feed" aria-label="Refresh live feed">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M6 18H3v3M18 6h3V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="map-wrap">
+        <div id="map" aria-label="Interactive world map of earthquakes, volcanoes, tectonic boundaries, and historical disasters"></div>
+        <div class="map-overlay" id="layer-status"><strong>Loading:</strong> USGS feed, ArcGIS boundaries, and reference layers.</div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="panel summary-panel">
+          <div class="panel-head">
+            <h2>What This Shows</h2>
+          </div>
+          <p>
+            This dashboard combines live M2.5+ earthquakes with tectonic plate boundaries, active volcano references, and a curated historical layer of major tectonic disasters from 1900 onward. Use it to compare today's activity with past high-impact events.
+          </p>
+        </section>
+
+        <section class="panel controls-panel">
+          <div class="panel-head">
+            <h2>Layers</h2>
+          </div>
+          <div class="toggle-grid" aria-label="Map layer toggles">
+            <label><input type="checkbox" id="toggle-live" checked /> Live earthquakes</label>
+            <label><input type="checkbox" id="toggle-historical" checked /> Historical disasters</label>
+            <label><input type="checkbox" id="toggle-volcanoes" checked /> Volcanoes</label>
+            <label><input type="checkbox" id="toggle-plates" checked /> Plate boundaries</label>
+          </div>
+
+          <div class="control-row">
+            <label for="magnitude-filter">Live magnitude</label>
+            <select id="magnitude-filter">
+              <option value="0">All M2.5+</option>
+              <option value="4">M4+</option>
+              <option value="5">M5+</option>
+              <option value="6">M6+</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <label for="history-type">Historical type</label>
+            <select id="history-type">
+              <option value="all">All major events</option>
+              <option value="deadliest">Deadliest</option>
+              <option value="largest">Largest magnitude</option>
+              <option value="tsunami">Tsunami linked</option>
+              <option value="volcanic">Volcanic or landslide linked</option>
+            </select>
+          </div>
+
+          <div class="range-block">
+            <div class="range-label">
+              <label for="year-range">Historical year</label>
+              <strong id="year-label">1900-2026</strong>
+            </div>
+            <input id="year-range" type="range" min="1900" max="2026" value="2026" />
+          </div>
+        </section>
+
+        <section class="panel stats-panel">
+          <div class="panel-head">
+            <h2>Stats</h2>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-cell"><span>Past 24h</span><strong id="stat-total">--</strong></div>
+            <div class="stat-cell"><span>Strongest live</span><strong id="stat-strongest">--</strong></div>
+            <div class="stat-cell"><span>M5+ / M6+</span><strong id="stat-tallies">--</strong></div>
+            <div class="stat-cell"><span>Avg depth</span><strong id="stat-depth">--</strong></div>
+            <div class="stat-cell wide"><span>Most active live region</span><strong id="stat-region">--</strong></div>
+            <div class="stat-cell wide"><span>Historical events visible</span><strong id="stat-history">--</strong></div>
+          </div>
+        </section>
+
+        <section class="panel feed-panel">
+          <div class="tabs" role="tablist" aria-label="Event lists">
+            <button class="tab active" data-tab="live" role="tab" aria-selected="true">Live Feed</button>
+            <button class="tab" data-tab="history" role="tab" aria-selected="false">Historical</button>
+          </div>
+          <div id="feed-list" class="feed-list" aria-live="polite"></div>
+        </section>
+
+        <section class="panel legend-panel">
+          <div class="panel-head"><h2>Legend</h2></div>
+          <div class="legend">
+            <div class="legend-row"><span class="sample-dot shallow"></span><span>Live shallow earthquake, depth under 70 km</span></div>
+            <div class="legend-row"><span class="sample-dot intermediate"></span><span>Live intermediate earthquake, 70-300 km</span></div>
+            <div class="legend-row"><span class="sample-dot deep"></span><span>Live deep earthquake, over 300 km</span></div>
+            <div class="legend-row"><span class="sample-history"></span><span>Historical high-impact tectonic disaster</span></div>
+            <div class="legend-row"><span class="sample-line"></span><span>ArcGIS tectonic plate boundary</span></div>
+            <div class="legend-row"><span class="sample-volcano"></span><span>Major active volcano reference marker</span></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
